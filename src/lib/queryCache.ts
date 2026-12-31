@@ -13,6 +13,8 @@ export function clearAllCaches(): void {
   for (const clearer of clearers) {
     try {
       clearer();
-    } catch {}
+    } catch (error) {
+      console.warn("Сброс кэша завершился ошибкой:", error);
+    }
   }
 }

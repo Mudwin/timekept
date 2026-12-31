@@ -1,6 +1,3 @@
-/**
- * Нейтральный лоадер на весь экран — используется, пока идёт проверка сессии.
- */
 export function FullScreenLoader() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg">
