@@ -8,6 +8,7 @@ import {
 } from "../hooks/useLocationPhotos";
 import { useThumbnail } from "../hooks/useThumbnail";
 import { formatTakenAt } from "../lib/format";
+import { PhotoViewer } from "./PhotoViewer";
 
 const CARD_WIDTH_CLASS = "w-[400px]";
 
@@ -22,6 +23,7 @@ export function LocationCard({ locationId, onClose }: LocationCardProps) {
   const hasPhotos = photos.length > 0;
 
   const [index, setIndex] = useState(0);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const safeIndex = hasPhotos ? Math.min(index, photos.length - 1) : 0;
   const current: PhotoWithUrl | null = hasPhotos ? photos[safeIndex] : null;
@@ -46,6 +48,7 @@ export function LocationCard({ locationId, onClose }: LocationCardProps) {
             total={photos.length}
             onPrev={goPrev}
             onNext={goNext}
+            onOpen={() => setViewerIndex(safeIndex)}
           />
         ) : (
           <CardMessage>Фотографий пока нет</CardMessage>
@@ -71,6 +74,14 @@ export function LocationCard({ locationId, onClose }: LocationCardProps) {
           <img src={crossIcon} alt="" className="size-4 brightness-0 invert" />
         </span>
       </button>
+
+      {viewerIndex !== null && photos.length > 0 ? (
+        <PhotoViewer
+          photos={photos}
+          initialIndex={viewerIndex}
+          onClose={() => setViewerIndex(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -81,6 +92,7 @@ interface PhotoSlideProps {
   total: number;
   onPrev: () => void;
   onNext: () => void;
+  onOpen: () => void;
 }
 
 function PhotoSlide({
@@ -89,6 +101,7 @@ function PhotoSlide({
   total,
   onPrev,
   onNext,
+  onOpen,
 }: PhotoSlideProps) {
   const thumbUrl = useThumbnail(photo.signedUrl);
   const multiple = total > 1;
@@ -96,12 +109,19 @@ function PhotoSlide({
   return (
     <div className="relative overflow-hidden rounded-xl bg-surface-sunken">
       {thumbUrl ? (
-        <img
-          src={thumbUrl}
-          alt=""
-          draggable={false}
-          className="block max-h-[60vh] w-full object-contain select-none"
-        />
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label="Открыть фото во весь экран"
+          className="block w-full cursor-zoom-in"
+        >
+          <img
+            src={thumbUrl}
+            alt=""
+            draggable={false}
+            className="block max-h-[60vh] w-full object-contain select-none"
+          />
+        </button>
       ) : (
         <div className="aspect-[4/3] w-full animate-pulse bg-surface-sunken" />
       )}
