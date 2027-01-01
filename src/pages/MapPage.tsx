@@ -1,10 +1,30 @@
+import { useState } from "react";
 import { MapView } from "../features/map/MapView";
+import { Marker } from "../components/Marker";
 import { DataLayerDebug } from "../components/DataLayerDebug";
+import { useLocations } from "../hooks/useLocations";
 
 export function MapPage() {
+  const { locations } = useLocations();
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(
+    null,
+  );
+
   return (
     <main className="relative h-dvh w-full overflow-hidden">
-      <MapView />
+      <MapView>
+        {locations.map((location) => (
+          <Marker
+            key={location.id}
+            id={location.id}
+            lng={location.lng}
+            lat={location.lat}
+            name={location.name}
+            selected={location.id === selectedLocationId}
+            onSelect={setSelectedLocationId}
+          />
+        ))}
+      </MapView>
 
       {import.meta.env.DEV && <DataLayerDebug />}
 
@@ -16,3 +36,4 @@ export function MapPage() {
     </main>
   );
 }
+
