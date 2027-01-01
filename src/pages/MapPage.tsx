@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MapView } from "../features/map/MapView";
 import { Marker } from "../components/Marker";
 import { DataLayerDebug } from "../components/DataLayerDebug";
+import { LocationCard } from "../components/LocationCard";
 import { useLocations } from "../hooks/useLocations";
 
 export function MapPage() {
@@ -9,6 +10,8 @@ export function MapPage() {
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(
     null,
   );
+
+  const hasCard = selectedLocationId !== null;
 
   return (
     <main className="relative h-dvh w-full overflow-hidden">
@@ -25,6 +28,16 @@ export function MapPage() {
           />
         ))}
       </MapView>
+
+      {hasCard ? (
+        <div className="absolute top-edge left-edge z-30">
+          <LocationCard
+            key={selectedLocationId}
+            locationId={selectedLocationId}
+            onClose={() => setSelectedLocationId(null)}
+          />
+        </div>
+      ) : null}
 
       {import.meta.env.DEV && <DataLayerDebug />}
 

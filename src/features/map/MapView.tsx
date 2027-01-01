@@ -85,7 +85,7 @@ export function MapView({ children }: MapViewProps) {
   }, []);
 
   return (
-    <div className="relative h-dvh w-full">
+    <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
 
       {!map && !error && (
