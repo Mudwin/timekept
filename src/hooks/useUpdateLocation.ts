@@ -17,7 +17,11 @@ import {
   type PhotoWithUrl,
 } from "./useLocationPhotos";
 import { invalidateLocations } from "./useLocations";
-import { isImageFile, resolveExtension } from "./useCreateLocation";
+import {
+  isImageFile,
+  preparePhotoForUpload,
+  resolveExtension,
+} from "./useCreateLocation";
 
 export type UpdateLocationStage =
   | "location"
@@ -126,16 +130,17 @@ export function useUpdateLocation(): UseUpdateLocationResult {
         const photoRows: PhotoInsert[] = [];
 
         for (let index = 0; index < prepared.length; index += 1) {
-          const { file, extension } = prepared[index];
-          const path = `${input.locationId}/${crypto.randomUUID()}.${extension}`;
-
+          const original = prepared[index];
           setProgress({ stage: "upload", uploaded: index, total });
+
+          const { file, extension } = await preparePhotoForUpload(original.file);
+          const path = `${input.locationId}/${crypto.randomUUID()}.${extension}`;
 
           try {
             await uploadPhoto(path, file);
           } catch (err) {
             throw new AppError(
-              `Не удалось загрузить «${file.name}». ${toUserMessage(
+              `Не удалось загрузить «${original.file.name}». ${toUserMessage(
                 err,
                 "Попробуйте ещё раз.",
               )} Новые фото не сохранены — отправьте форму ещё раз.`,

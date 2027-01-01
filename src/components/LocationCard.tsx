@@ -70,7 +70,7 @@ function LocationCardComponent({ locationId, onClose }: LocationCardProps) {
       <div
         role="dialog"
         aria-label="Фотографии локации"
-        className={`${CARD_WIDTH_CLASS} rounded-2xl border border-border-strong bg-accent-100 p-3 shadow-lg`}
+        className={`${CARD_WIDTH_CLASS} max-h-[calc(100dvh-2*var(--spacing-edge))] overflow-y-auto overscroll-contain rounded-2xl border border-border-strong bg-accent-100 p-3 shadow-lg`}
       >
         {loading ? (
           <CardSkeleton />
@@ -160,7 +160,7 @@ function PhotoSlide({
           alt=""
           draggable={false}
           onError={handleError}
-          className="block max-h-[60vh] w-full object-contain select-none"
+          className="block h-auto w-full object-contain select-none"
         />
       ) : (
         <div className="aspect-[4/3] w-full animate-pulse bg-surface-sunken" />

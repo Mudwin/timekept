@@ -82,4 +82,35 @@ export function clearThumbnailCache(): void {
   inFlight.clear();
 }
 
+const UPLOAD_MAX_DIMENSION = 2560;
+const UPLOAD_QUALITY = 0.85;
+const UPLOAD_SKIP_BELOW_BYTES = 400 * 1024;
+
+const UPLOAD_SKIP_TYPES = new Set(["image/gif", "image/svg+xml"]);
+
+function shouldCompressForUpload(file: File): boolean {
+  if (UPLOAD_SKIP_TYPES.has(file.type.toLowerCase())) return false;
+  return file.size > UPLOAD_SKIP_BELOW_BYTES;
+}
+
+export async function compressPhotoForUpload(file: File): Promise<File> {
+  if (!shouldCompressForUpload(file)) return file;
+
+  try {
+    const compressed = await imageCompression(file, {
+      maxWidthOrHeight: UPLOAD_MAX_DIMENSION,
+      initialQuality: UPLOAD_QUALITY,
+      useWebWorker: true,
+    });
+
+    return compressed.size < file.size ? compressed : file;
+  } catch (error) {
+    console.warn(
+      `Не удалось сжать «${file.name}», загружается оригинал:`,
+      error,
+    );
+    return file;
+  }
+}
+
 registerCacheClearer(clearThumbnailCache);

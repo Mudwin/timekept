@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { createLocation } from "../lib/api/locations";
 import { createPhotos } from "../lib/api/photos";
 import { AppError, toUserMessage } from "../lib/errors";
+import { compressPhotoForUpload } from "../lib/image";
 import { uploadPhoto } from "../lib/storage";
 import type { PhotoInsert, TakenPrecision } from "../lib/database.types";
 import { invalidateLocationPhotos } from "./useLocationPhotos";
@@ -61,6 +62,28 @@ export function isImageFile(file: File): boolean {
 
 export function resolveExtension(file: File): string | null {
   return extensionFromName(file.name) ?? extensionFromMimeType(file.type);
+}
+
+export interface PreparedPhoto {
+  file: File;
+  extension: string;
+}
+
+export async function preparePhotoForUpload(
+  file: File,
+): Promise<PreparedPhoto> {
+  const extension = resolveExtension(file);
+  if (!extension) {
+    throw new Error(`Не удалось определить формат файла «${file.name}».`);
+  }
+
+  const compressed = await compressPhotoForUpload(file);
+  if (compressed === file) return { file, extension };
+
+  return {
+    file: compressed,
+    extension: extensionFromMimeType(compressed.type) ?? extension,
+  };
 }
 
 export type CreateLocationStage = "location" | "upload" | "photos";
@@ -144,16 +167,19 @@ export function useCreateLocation(): UseCreateLocationResult {
         const photoRows: PhotoInsert[] = [];
 
         for (let index = 0; index < prepared.length; index += 1) {
-          const { file, extension } = prepared[index];
-          const path = `${locationId}/${crypto.randomUUID()}.${extension}`;
-
+          const original = prepared[index];
           setProgress({ stage: "upload", uploaded: index, total });
+
+          const { file, extension } = await preparePhotoForUpload(
+            original.file,
+          );
+          const path = `${locationId}/${crypto.randomUUID()}.${extension}`;
 
           try {
             await uploadPhoto(path, file);
           } catch (err) {
             throw new AppError(
-              `Не удалось загрузить «${file.name}». ${toUserMessage(
+              `Не удалось загрузить «${original.file.name}». ${toUserMessage(
                 err,
                 "Попробуйте ещё раз.",
               )} Строки фото не сохранены — отправьте форму ещё раз.`,
@@ -189,7 +215,9 @@ export function useCreateLocation(): UseCreateLocationResult {
         return { locationId };
       } catch (err) {
         const message =
-          err instanceof Error && err.message ? err.message : toUserMessage(err);
+          err instanceof Error && err.message
+            ? err.message
+            : toUserMessage(err);
         setError(message);
         throw new AppError(message, { cause: err });
       } finally {

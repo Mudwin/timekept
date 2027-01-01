@@ -42,6 +42,9 @@ export function LocationsTable({
         <thead>
           <tr className="border-b border-border text-left text-text-muted">
             <th className="px-4 py-3 font-medium">Фото</th>
+            <th className="hidden px-4 py-3 font-medium md:table-cell">
+              Координаты
+            </th>
             <th className="px-4 py-3 font-medium">Дата</th>
             <th className="px-4 py-3 text-right font-medium">Действия</th>
           </tr>
@@ -54,6 +57,9 @@ export function LocationsTable({
             >
               <td className="px-4 py-3">
                 <ThumbnailCell photo={item.firstPhoto} />
+              </td>
+              <td className="hidden px-4 py-3 font-mono text-text md:table-cell">
+                {item.location.lat.toFixed(6)}, {item.location.lng.toFixed(6)}
               </td>
               <td className="px-4 py-3 text-text-muted">
                 {item.firstPhoto
@@ -151,11 +157,11 @@ function ActionButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="grid size-11 cursor-pointer place-items-center rounded-xl border border-border-strong bg-surface transition hover:bg-surface-muted active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+      className="grid size-11 cursor-pointer place-items-center rounded-xl border border-border-strong bg-surface transition hover:bg-surface-muted active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 md:size-9 md:rounded-lg"
     >
       <span
         aria-hidden="true"
-        className={`size-6 ${tone === "danger" ? "bg-danger" : "bg-text"}`}
+        className={`size-6 md:size-5 ${tone === "danger" ? "bg-danger" : "bg-text"}`}
         style={{
           maskImage: `url("${icon}")`,
           WebkitMaskImage: `url("${icon}")`,

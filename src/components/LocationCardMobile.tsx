@@ -123,7 +123,7 @@ function LocationCardMobileComponent({
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative w-full overflow-hidden rounded-xl bg-surface-sunken"
+          className="relative min-h-0 w-full overflow-y-auto overscroll-contain rounded-xl bg-surface-sunken"
         >
           {loading ? (
             <div className="aspect-[4/3] w-full animate-pulse bg-surface-sunken" />
@@ -142,7 +142,7 @@ function LocationCardMobileComponent({
           ) : null}
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-3 px-1">
+        <div className="mt-3 flex shrink-0 items-center justify-between gap-3 px-1">
           <div className="flex min-w-0 items-center gap-2 text-lg text-text-muted">
             {current && !loading ? (
               <>
