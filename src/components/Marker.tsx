@@ -1,32 +1,28 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Marker as MapLibreMarker } from "maplibre-gl";
 import pinUrl from "../assets/icons/pin.svg";
 import { useMap } from "../features/map/MapContext";
+import { useSelection } from "../features/map/SelectionContext";
 
 interface MarkerProps {
   id: string;
   lng: number;
   lat: number;
-  selected?: boolean;
-  onSelect: (id: string) => void;
 }
 
-export function Marker({
-  id,
-  lng,
-  lat,
-  selected = false,
-  onSelect,
-}: MarkerProps) {
+function MarkerComponent({ id, lng, lat }: MarkerProps) {
   const map = useMap();
+  const { selectedId, select } = useSelection();
+  const selected = selectedId === id;
+
   const mapRef = useRef(map);
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const onSelectRef = useRef(onSelect);
+  const onSelectRef = useRef(select);
   const selectedRef = useRef(selected);
 
   useEffect(() => {
     mapRef.current = map;
-    onSelectRef.current = onSelect;
+    onSelectRef.current = select;
     selectedRef.current = selected;
   });
 
@@ -79,3 +75,6 @@ export function Marker({
 
   return null;
 }
+
+export const Marker = memo(MarkerComponent);
+

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { MapView } from "../features/map/MapView";
+import { SelectionProvider } from "../features/map/SelectionContext";
 import { Marker } from "../components/Marker";
 import { DataLayerDebug } from "../components/DataLayerDebug";
 import { LocationCard } from "../components/LocationCard";
@@ -16,7 +17,8 @@ export function MapPage() {
   const navigate = useNavigate();
 
   const createdLocationId =
-    (routerLocation.state as MapLocationState | null)?.createdLocationId ?? null;
+    (routerLocation.state as MapLocationState | null)?.createdLocationId ??
+    null;
 
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(
     createdLocationId,
@@ -36,29 +38,44 @@ export function MapPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const selectLocation = useCallback((id: string) => {
+    setSelectedLocationId(id);
+  }, []);
+
+  const closeCard = useCallback(() => {
+    setSelectedLocationId(null);
+  }, []);
+
+  const markers = useMemo(
+    () =>
+      locations.map((location) => (
+        <Marker
+          key={location.id}
+          id={location.id}
+          lng={location.lng}
+          lat={location.lat}
+        />
+      )),
+    [locations],
+  );
+
   const hasCard = selectedLocationId !== null;
 
   return (
     <main className="relative h-dvh w-full overflow-hidden">
-      <MapView>
-        {locations.map((location) => (
-          <Marker
-            key={location.id}
-            id={location.id}
-            lng={location.lng}
-            lat={location.lat}
-            selected={location.id === selectedLocationId}
-            onSelect={setSelectedLocationId}
-          />
-        ))}
-      </MapView>
+      <SelectionProvider
+        selectedId={selectedLocationId}
+        select={selectLocation}
+      >
+        <MapView>{markers}</MapView>
+      </SelectionProvider>
 
       {hasCard ? (
         <div className="absolute top-edge left-edge z-30">
           <LocationCard
             key={selectedLocationId}
             locationId={selectedLocationId}
-            onClose={() => setSelectedLocationId(null)}
+            onClose={closeCard}
           />
         </div>
       ) : null}
@@ -90,4 +107,3 @@ export function MapPage() {
     </main>
   );
 }
-

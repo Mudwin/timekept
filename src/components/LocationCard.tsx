@@ -1,4 +1,11 @@
-import { useState, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import arrowIcon from "../assets/icons/arrow.svg";
 import calendarIcon from "../assets/icons/calendar.svg";
 import crossIcon from "../assets/icons/cross.svg";
@@ -6,6 +13,7 @@ import {
   useLocationPhotos,
   type PhotoWithUrl,
 } from "../hooks/useLocationPhotos";
+import { usePhotoSignedUrl } from "../hooks/usePhotoSignedUrl";
 import { useThumbnail } from "../hooks/useThumbnail";
 import { formatTakenAt } from "../lib/format";
 import { PhotoViewer } from "./PhotoViewer";
@@ -17,23 +25,50 @@ interface LocationCardProps {
   onClose: () => void;
 }
 
-export function LocationCard({ locationId, onClose }: LocationCardProps) {
+function LocationCardComponent({ locationId, onClose }: LocationCardProps) {
   const { photos, loading, error } = useLocationPhotos(locationId);
 
   const hasPhotos = photos.length > 0;
 
   const [index, setIndex] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const viewerOpenRef = useRef(false);
+
+  useEffect(() => {
+    viewerOpenRef.current = viewerIndex !== null;
+  }, [viewerIndex]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (viewerOpenRef.current) return;
+      onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
   const safeIndex = hasPhotos ? Math.min(index, photos.length - 1) : 0;
   const current: PhotoWithUrl | null = hasPhotos ? photos[safeIndex] : null;
 
-  const goPrev = () => setIndex((i) => (i - 1 + photos.length) % photos.length);
-  const goNext = () => setIndex((i) => (i + 1) % photos.length);
+  const goPrev = useCallback(() => {
+    setIndex((i) =>
+      photos.length > 0 ? (i - 1 + photos.length) % photos.length : 0,
+    );
+  }, [photos.length]);
+
+  const goNext = useCallback(() => {
+    setIndex((i) => (photos.length > 0 ? (i + 1) % photos.length : 0));
+  }, [photos.length]);
+
+  const closeViewer = useCallback(() => setViewerIndex(null), []);
 
   return (
     <div className="flex items-start gap-3">
       <div
+        role="dialog"
+        aria-label="Фотографии локации"
         className={`${CARD_WIDTH_CLASS} rounded-2xl border border-border-strong bg-accent-100 p-3 shadow-lg`}
       >
         {loading ? (
@@ -79,12 +114,14 @@ export function LocationCard({ locationId, onClose }: LocationCardProps) {
         <PhotoViewer
           photos={photos}
           initialIndex={viewerIndex}
-          onClose={() => setViewerIndex(null)}
+          onClose={closeViewer}
         />
       ) : null}
     </div>
   );
 }
+
+export const LocationCard = memo(LocationCardComponent);
 
 interface PhotoSlideProps {
   photo: PhotoWithUrl;
@@ -103,8 +140,16 @@ function PhotoSlide({
   onNext,
   onOpen,
 }: PhotoSlideProps) {
-  const thumbUrl = useThumbnail(photo.signedUrl);
+  const { url, failed, handleError } = usePhotoSignedUrl(
+    photo.url,
+    photo.signedUrl,
+  );
+  const thumbUrl = useThumbnail(url, undefined, handleError);
   const multiple = total > 1;
+
+  if (failed) {
+    return <CardMessage>Не удалось загрузить фото</CardMessage>;
+  }
 
   return (
     <div className="relative overflow-hidden rounded-xl bg-surface-sunken">
@@ -119,6 +164,7 @@ function PhotoSlide({
             src={thumbUrl}
             alt=""
             draggable={false}
+            onError={handleError}
             className="block max-h-[60vh] w-full object-contain select-none"
           />
         </button>

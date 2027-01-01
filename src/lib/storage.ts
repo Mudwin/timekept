@@ -120,4 +120,12 @@ export function clearSignedUrlCache(): void {
   cache.clear();
 }
 
+export function invalidateSignedUrl(path: string): void {
+  cache.delete(path);
+}
+
+export function invalidateSignedUrls(paths: string[]): void {
+  for (const path of paths) cache.delete(path);
+}
+
 registerCacheClearer(clearSignedUrlCache);

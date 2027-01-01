@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Map as MapLibreMap } from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -16,7 +16,7 @@ interface MapViewProps {
   children?: ReactNode;
 }
 
-export function MapView({ children }: MapViewProps) {
+function MapViewComponent({ children }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,3 +104,5 @@ export function MapView({ children }: MapViewProps) {
     </div>
   );
 }
+
+export const MapView = memo(MapViewComponent);

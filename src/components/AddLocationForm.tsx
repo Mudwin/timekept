@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import crossIcon from "../assets/icons/cross.svg";
+import { Alert } from "./Alert";
 import {
   isImageFile,
   useCreateLocation,
@@ -227,22 +228,12 @@ export function AddLocationForm() {
       className="space-y-5 rounded-2xl border border-border bg-surface p-6 shadow-sm"
     >
       {createdLocationId ? (
-        <div
-          role="status"
-          className="rounded-lg border border-success/30 bg-success-soft px-4 py-3 text-sm font-semibold text-success"
-        >
+        <Alert variant="success" className="font-semibold">
           Локация добавлена на карту
-        </div>
+        </Alert>
       ) : null}
 
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <Alert variant="error">{error}</Alert> : null}
 
       <fieldset
         disabled={submitting}
@@ -400,9 +391,9 @@ export function AddLocationForm() {
           </p>
 
           {filesNotice ? (
-            <p role="status" className="mt-1 text-sm text-warning">
+            <Alert variant="warning" className="mt-1">
               {filesNotice}
-            </p>
+            </Alert>
           ) : null}
 
           {fieldErrors.files ? (

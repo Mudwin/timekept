@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useRef,
@@ -9,9 +10,13 @@ import { createPortal } from "react-dom";
 import arrowIcon from "../assets/icons/arrow.svg";
 import crossIcon from "../assets/icons/cross.svg";
 import type { PhotoWithUrl } from "../hooks/useLocationPhotos";
+import { usePhotoSignedUrl } from "../hooks/usePhotoSignedUrl";
 import { formatTakenAt } from "../lib/format";
 
 const SWIPE_THRESHOLD_PX = 50;
+
+const FOCUSABLE_SELECTOR =
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 interface PhotoViewerProps {
   photos: PhotoWithUrl[];
@@ -24,11 +29,16 @@ function clampIndex(index: number, total: number): number {
   return Math.min(Math.max(index, 0), total - 1);
 }
 
-export function PhotoViewer({ photos, initialIndex, onClose }: PhotoViewerProps) {
+function PhotoViewerComponent({
+  photos,
+  initialIndex,
+  onClose,
+}: PhotoViewerProps) {
   const total = photos.length;
 
   const [index, setIndex] = useState(() => clampIndex(initialIndex, total));
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
@@ -47,12 +57,40 @@ export function PhotoViewer({ photos, initialIndex, onClose }: PhotoViewerProps)
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
-      } else if (event.key === "ArrowLeft") {
+        return;
+      }
+      if (event.key === "ArrowLeft") {
         event.preventDefault();
         goPrev();
-      } else if (event.key === "ArrowRight") {
+        return;
+      }
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         goNext();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const container = containerRef.current;
+      if (!container) return;
+
+      const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter((element) => element.offsetParent !== null);
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (active === first || !container.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !container.contains(active)) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
@@ -113,6 +151,7 @@ export function PhotoViewer({ photos, initialIndex, onClose }: PhotoViewerProps)
 
   return createPortal(
     <div
+      ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label="Просмотр фотографии"
@@ -120,16 +159,7 @@ export function PhotoViewer({ photos, initialIndex, onClose }: PhotoViewerProps)
       onTouchEnd={handleTouchEnd}
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/90 backdrop-blur-sm"
     >
-      {current?.signedUrl ? (
-        <img
-          src={current.signedUrl}
-          alt={formatTakenAt(current.taken_at, current.taken_precision)}
-          draggable={false}
-          className="max-h-[92vh] max-w-[92vw] cursor-default object-contain select-none"
-        />
-      ) : current ? (
-        <div className="aspect-[4/3] w-[60vw] max-w-2xl animate-pulse rounded-xl bg-neutral-100/10" />
-      ) : null}
+      {current ? <ViewerImage key={current.id} photo={current} /> : null}
 
       {multiple ? (
         <>
@@ -161,6 +191,40 @@ export function PhotoViewer({ photos, initialIndex, onClose }: PhotoViewerProps)
     document.body,
   );
 }
+export const PhotoViewer = memo(PhotoViewerComponent);
+
+function ViewerImage({ photo }: { photo: PhotoWithUrl }) {
+  const { url, failed, handleError } = usePhotoSignedUrl(
+    photo.url,
+    photo.signedUrl,
+  );
+
+  if (failed) {
+    return (
+      <div className="rounded-xl bg-neutral-100/10 px-6 py-4 text-sm text-white/80">
+        Не удалось загрузить фото
+      </div>
+    );
+  }
+
+  if (!url) {
+    return (
+      <div className="aspect-[4/3] w-[60vw] max-w-2xl animate-pulse rounded-xl bg-neutral-100/10" />
+    );
+  }
+
+  return (
+    <img
+      src={url}
+      alt={formatTakenAt(photo.taken_at, photo.taken_precision)}
+      draggable={false}
+      onError={handleError}
+      className="max-h-[92vh] max-w-[92vw] cursor-default object-contain select-none"
+    />
+  );
+}
+
+
 
 interface ViewerButtonProps {
   side: "left" | "right";

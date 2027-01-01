@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { createLocation } from "../lib/api/locations";
 import { createPhotos } from "../lib/api/photos";
+import { AppError, toUserMessage } from "../lib/errors";
 import { uploadPhoto } from "../lib/storage";
 import type { PhotoInsert, TakenPrecision } from "../lib/database.types";
 import { invalidateLocationPhotos } from "./useLocationPhotos";
@@ -60,17 +61,6 @@ export function isImageFile(file: File): boolean {
 
 function resolveExtension(file: File): string | null {
   return extensionFromName(file.name) ?? extensionFromMimeType(file.type);
-}
-
-function describeError(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === "string" && message) return message;
-  }
-
-  return String(error);
 }
 
 export type CreateLocationStage = "location" | "upload" | "photos";
@@ -144,9 +134,11 @@ export function useCreateLocation(): UseCreateLocationResult {
           });
           locationId = location.id;
         } catch (err) {
-          throw new Error(`Не удалось создать локацию: ${describeError(err)}`, {
-            cause: err,
-          });
+          if (err instanceof AppError) throw err;
+          throw new AppError(
+            "Не удалось создать локацию. Попробуйте ещё раз.",
+            { cause: err },
+          );
         }
 
         const photoRows: PhotoInsert[] = [];
@@ -160,9 +152,11 @@ export function useCreateLocation(): UseCreateLocationResult {
           try {
             await uploadPhoto(path, file);
           } catch (err) {
-            throw new Error(
-              `Не удалось загрузить «${file.name}»: ${describeError(err)}. ` +
-                "Строки фото не сохранены — отправьте форму ещё раз.",
+            throw new AppError(
+              `Не удалось загрузить «${file.name}». ${toUserMessage(
+                err,
+                "Попробуйте ещё раз.",
+              )} Строки фото не сохранены — отправьте форму ещё раз.`,
               { cause: err },
             );
           }
@@ -182,8 +176,9 @@ export function useCreateLocation(): UseCreateLocationResult {
         try {
           await createPhotos(photoRows);
         } catch (err) {
-          throw new Error(
-            `Не удалось сохранить фотографии: ${describeError(err)}`,
+          if (err instanceof AppError) throw err;
+          throw new AppError(
+            "Не удалось сохранить фотографии. Попробуйте ещё раз.",
             { cause: err },
           );
         }
@@ -194,11 +189,9 @@ export function useCreateLocation(): UseCreateLocationResult {
         return { locationId };
       } catch (err) {
         const message =
-          err instanceof Error && err.message
-            ? err.message
-            : describeError(err);
+          err instanceof Error && err.message ? err.message : toUserMessage(err);
         setError(message);
-        throw new Error(message, { cause: err });
+        throw new AppError(message, { cause: err });
       } finally {
         submittingRef.current = false;
         setSubmitting(false);

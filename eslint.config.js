@@ -27,7 +27,7 @@ export default defineConfig([
         {
           allowConstantExport: true,
           allowCompoundComponents: true,
-          allowExportNames: ["useAuth", "useMap"],
+          allowExportNames: ["useAuth", "useMap", "useSelection"],
         },
       ],
     },

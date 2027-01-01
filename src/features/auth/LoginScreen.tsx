@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "./AuthContext";
 import { FullScreenLoader } from "../../components/FullScreenLoader";
+import { Alert } from "../../components/Alert";
 
 export function LoginScreen() {
   const { status, signIn } = useAuth();
@@ -61,9 +62,9 @@ export function LoginScreen() {
         />
 
         {error && (
-          <p role="alert" className="mt-2 text-sm text-danger">
+          <Alert variant="error" className="mt-3">
             {error}
-          </p>
+          </Alert>
         )}
 
         <button
