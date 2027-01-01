@@ -59,7 +59,7 @@ export function isImageFile(file: File): boolean {
   return extensionFromName(file.name) !== null;
 }
 
-function resolveExtension(file: File): string | null {
+export function resolveExtension(file: File): string | null {
   return extensionFromName(file.name) ?? extensionFromMimeType(file.type);
 }
 

@@ -39,3 +39,38 @@ export async function createLocation(
 
   return data;
 }
+
+export async function updateLocation(
+  id: string,
+  input: Pick<LocationInsert, "lat" | "lng">,
+): Promise<LocationRow> {
+  const { data, error } = await supabase
+    .from("locations")
+    .update(input)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    handleAuthError(error);
+    throw new AppError(toUserMessage(error, "Не удалось обновить локацию."), {
+      cause: error,
+    });
+  }
+  if (!data) {
+    throw new AppError("Не удалось обновить локацию: сервер не вернул данные.");
+  }
+
+  return data;
+}
+
+export async function deleteLocation(id: string): Promise<void> {
+  const { error } = await supabase.from("locations").delete().eq("id", id);
+
+  if (error) {
+    handleAuthError(error);
+    throw new AppError(toUserMessage(error, "Не удалось удалить локацию."), {
+      cause: error,
+    });
+  }
+}

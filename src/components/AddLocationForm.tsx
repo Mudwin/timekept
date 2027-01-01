@@ -14,6 +14,13 @@ import {
   useCreateLocation,
   type CreateLocationProgress,
 } from "../hooks/useCreateLocation";
+import {
+  useUpdateLocation,
+  type UpdateLocationProgress,
+} from "../hooks/useUpdateLocation";
+import { usePhotoSignedUrl } from "../hooks/usePhotoSignedUrl";
+import { useThumbnail } from "../hooks/useThumbnail";
+import type { PhotoWithUrl } from "../hooks/useLocationPhotos";
 import type { TakenPrecision } from "../lib/database.types";
 
 const INPUT_CLASS =
@@ -43,13 +50,49 @@ function parseCoordinate(value: string): number {
   return Number(value.replace(",", ".").trim());
 }
 
-export function AddLocationForm() {
-  const { submit, submitting, progress, error } = useCreateLocation();
+export interface EditLocationFormData {
+  locationId: string;
+  lat: number;
+  lng: number;
+  takenAt: string;
+  takenPrecision: TakenPrecision;
+  photos: PhotoWithUrl[];
+}
 
-  const [lat, setLat] = useState("");
-  const [lng, setLng] = useState("");
-  const [precision, setPrecision] = useState<TakenPrecision>("day");
-  const [date, setDate] = useState("");
+interface AddLocationFormProps {
+  edit?: EditLocationFormData;
+  onSaved?: (locationId: string) => void;
+  onCancel?: () => void;
+}
+
+export function AddLocationForm({
+  edit,
+  onSaved,
+  onCancel,
+}: AddLocationFormProps) {
+  const isEdit = edit !== undefined;
+
+  const create = useCreateLocation();
+  const update = useUpdateLocation();
+
+  const submitting = isEdit ? update.submitting : create.submitting;
+  const progress = isEdit ? update.progress : create.progress;
+  const error = isEdit ? update.error : create.error;
+
+  const [lat, setLat] = useState(() => (edit ? String(edit.lat) : ""));
+  const [lng, setLng] = useState(() => (edit ? String(edit.lng) : ""));
+  const [precision, setPrecision] = useState<TakenPrecision>(
+    () => edit?.takenPrecision ?? "day",
+  );
+  const [date, setDate] = useState(() => {
+    if (!edit) return "";
+    return edit.takenPrecision === "month"
+      ? edit.takenAt.slice(0, 7)
+      : edit.takenAt;
+  });
+  const [existingPhotos, setExistingPhotos] = useState<PhotoWithUrl[]>(
+    () => edit?.photos ?? [],
+  );
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [filesNotice, setFilesNotice] = useState<string | null>(null);
@@ -149,6 +192,11 @@ export function AddLocationForm() {
     setFiles((prev) => prev.filter((item) => item.id !== id));
   }
 
+  function removeExistingPhoto(id: string) {
+    setExistingPhotos((prev) => prev.filter((photo) => photo.id !== id));
+    clearFieldError("files");
+  }
+
   function resetForm() {
     for (const item of files) {
       URL.revokeObjectURL(item.previewUrl);
@@ -199,7 +247,7 @@ export function AddLocationForm() {
       nextErrors.date = "Укажите месяц в формате ГГГГ-ММ.";
     }
 
-    if (files.length === 0) {
+    if (existingPhotos.length + files.length === 0) {
       nextErrors.files = "Добавьте хотя бы одну фотографию.";
     }
 
@@ -218,22 +266,39 @@ export function AddLocationForm() {
     event.preventDefault();
     if (submitting) return;
 
-    setCreatedLocationId(null);
+    if (!isEdit) setCreatedLocationId(null);
 
     const values = validate();
     if (!values) return;
 
     try {
-      const { locationId } = await submit({
-        lat: values.latValue,
-        lng: values.lngValue,
-        takenAt: values.takenAt,
-        takenPrecision: precision,
-        files: files.map((item) => item.file),
-      });
+      if (isEdit && edit) {
+        const keptIds = new Set(existingPhotos.map((photo) => photo.id));
 
-      setCreatedLocationId(locationId);
-      resetForm();
+        await update.submit({
+          locationId: edit.locationId,
+          lat: values.latValue,
+          lng: values.lngValue,
+          takenAt: values.takenAt,
+          takenPrecision: precision,
+          keptPhotos: existingPhotos,
+          removedPhotos: edit.photos.filter((photo) => !keptIds.has(photo.id)),
+          newFiles: files.map((item) => item.file),
+        });
+
+        onSaved?.(edit.locationId);
+      } else {
+        const { locationId } = await create.submit({
+          lat: values.latValue,
+          lng: values.lngValue,
+          takenAt: values.takenAt,
+          takenPrecision: precision,
+          files: files.map((item) => item.file),
+        });
+
+        setCreatedLocationId(locationId);
+        resetForm();
+      }
     } catch {
       // ...
     }
@@ -427,8 +492,35 @@ export function AddLocationForm() {
           />
 
           <p className="mt-1 text-sm text-text-subtle">
-            Можно выбрать несколько изображений.
+            {isEdit
+              ? "Уберите ненужные фотографии и при необходимости добавьте новые."
+              : "Можно выбрать несколько изображений."}
           </p>
+
+          {existingPhotos.length > 0 ? (
+            <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {existingPhotos.map((photo) => (
+                <li
+                  key={photo.id}
+                  className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface-sunken"
+                >
+                  <ExistingPhotoPreview photo={photo} />
+                  <button
+                    type="button"
+                    onClick={() => removeExistingPhoto(photo.id)}
+                    aria-label="Убрать фотографию"
+                    className="group absolute top-1 right-1 grid size-7 cursor-pointer place-items-center rounded-full bg-neutral-950/55 backdrop-blur-sm transition hover:bg-neutral-950/75 active:scale-95 disabled:cursor-not-allowed"
+                  >
+                    <img
+                      src={crossIcon}
+                      alt=""
+                      className="size-3 brightness-0 invert"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
           {filesNotice ? (
             <Alert variant="warning" className="mt-1">
@@ -471,34 +563,65 @@ export function AddLocationForm() {
           ) : null}
         </div>
 
-        {progress ? <SubmitProgress progress={progress} /> : null}
+        {progress ? (
+          <SubmitProgress progress={progress} isEdit={isEdit} />
+        ) : null}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-primary px-4 py-2 font-medium text-primary-contrast transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {submitting ? "Сохраняем…" : "Сохранить точку"}
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-lg bg-primary px-4 py-2 font-medium text-primary-contrast transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting
+              ? "Сохраняем…"
+              : isEdit
+                ? "Сохранить изменения"
+                : "Сохранить точку"}
+          </button>
+
+          {isEdit && onCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={submitting}
+              className="w-full rounded-lg border border-border-strong bg-surface px-4 py-2 font-medium text-text transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:shrink-0"
+            >
+              Отмена
+            </button>
+          ) : null}
+        </div>
       </fieldset>
     </form>
   );
 }
 
-function SubmitProgress({ progress }: { progress: CreateLocationProgress }) {
+type FormProgress = CreateLocationProgress | UpdateLocationProgress;
+
+function SubmitProgress({
+  progress,
+  isEdit,
+}: {
+  progress: FormProgress;
+  isEdit: boolean;
+}) {
   let label: string;
 
   if (progress.stage === "location") {
-    label = "Создаём локацию…";
+    label = isEdit ? "Сохраняем координаты…" : "Создаём локацию…";
+  } else if (progress.stage === "cleanup") {
+    label = "Удаляем фотографии…";
   } else if (progress.stage === "upload") {
     const current = Math.min(progress.uploaded + 1, progress.total);
     label = `Загружаем фотографии: ${current} из ${progress.total}`;
+  } else if (progress.stage === "dates") {
+    label = "Обновляем дату…";
   } else {
     label = "Сохраняем фотографии…";
   }
 
   let percent = 0;
-  if (progress.stage === "photos") {
+  if (progress.stage === "photos" || progress.stage === "dates") {
     percent = 100;
   } else if (progress.total > 0) {
     percent = Math.round((progress.uploaded / progress.total) * 100);
@@ -514,5 +637,35 @@ function SubmitProgress({ progress }: { progress: CreateLocationProgress }) {
         />
       </div>
     </div>
+  );
+}
+
+function ExistingPhotoPreview({ photo }: { photo: PhotoWithUrl }) {
+  const { url, failed, handleError } = usePhotoSignedUrl(
+    photo.url,
+    photo.signedUrl,
+  );
+  const thumbUrl = useThumbnail(url, { maxWidthOrHeight: 320 }, handleError);
+
+  if (failed) {
+    return (
+      <div className="grid h-full w-full place-items-center text-xs text-text-subtle">
+        Ошибка
+      </div>
+    );
+  }
+
+  if (!thumbUrl) {
+    return <div className="h-full w-full animate-pulse bg-surface-sunken" />;
+  }
+
+  return (
+    <img
+      src={thumbUrl}
+      alt=""
+      draggable={false}
+      onError={handleError}
+      className="h-full w-full object-cover"
+    />
   );
 }

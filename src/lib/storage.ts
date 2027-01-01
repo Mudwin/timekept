@@ -58,6 +58,14 @@ export async function uploadPhoto(path: string, file: File): Promise<void> {
   if (error) throw error;
 }
 
+export async function deletePhotoObjects(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+
+  if (error) throw error;
+}
+
 export async function getSignedUrls(
   paths: string[],
 ): Promise<Map<string, SignedUrlResult>> {
