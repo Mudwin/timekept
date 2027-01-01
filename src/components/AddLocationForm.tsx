@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -7,6 +8,7 @@ import {
 } from "react";
 import crossIcon from "../assets/icons/cross.svg";
 import { Alert } from "./Alert";
+import { LocationPicker } from "../features/map/LocationPicker";
 import {
   isImageFile,
   useCreateLocation,
@@ -61,6 +63,22 @@ export function AddLocationForm() {
   useEffect(() => {
     filesRef.current = files;
   }, [files]);
+
+  const pickedCoordinates = useMemo(() => {
+    if (lat.trim() === "" || lng.trim() === "") return null;
+
+    const latValue = parseCoordinate(lat);
+    const lngValue = parseCoordinate(lng);
+
+    if (!Number.isFinite(latValue) || latValue < -90 || latValue > 90) {
+      return null;
+    }
+    if (!Number.isFinite(lngValue) || lngValue < -180 || lngValue > 180) {
+      return null;
+    }
+
+    return { lat: latValue, lng: lngValue };
+  }, [lat, lng]);
 
   useEffect(
     () => () => {
@@ -242,8 +260,8 @@ export function AddLocationForm() {
         <div>
           <p className="text-sm font-semibold text-text">Координаты</p>
           <p className="mt-1 text-sm text-text-subtle">
-            Скопируйте широту и долготу из Яндекс или Google Карт. Порядок:
-            широта (lat), затем долгота (lng).
+            Введите широту и долготу вручную или выберите точку на карте ниже.
+            Порядок: широта (lat), затем долгота (lng).
           </p>
 
           <div className="mt-2 grid gap-4 sm:grid-cols-2">
@@ -313,6 +331,28 @@ export function AddLocationForm() {
               ) : null}
             </div>
           </div>
+        </div>
+
+        <div>
+          <p className="mb-1 text-sm text-text-muted">Выбор места на карте</p>
+          <LocationPicker
+            coordinates={pickedCoordinates}
+            disabled={submitting}
+            onPick={(coords) => {
+              setLat(coords.lat.toFixed(6));
+              setLng(coords.lng.toFixed(6));
+              clearFieldError("lat");
+              clearFieldError("lng");
+            }}
+            onClear={() => {
+              setLat("");
+              setLng("");
+            }}
+          />
+          <p className="mt-1 text-sm text-text-subtle">
+            Кликните по карте, чтобы выбрать место. Клик по маркеру — убрать
+            точку.
+          </p>
         </div>
 
         <div>

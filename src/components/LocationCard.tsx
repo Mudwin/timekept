@@ -9,6 +9,7 @@ import {
 import arrowIcon from "../assets/icons/arrow.svg";
 import calendarIcon from "../assets/icons/calendar.svg";
 import crossIcon from "../assets/icons/cross.svg";
+import zoomIcon from "../assets/icons/zoom.svg";
 import {
   useLocationPhotos,
   type PhotoWithUrl,
@@ -154,23 +155,18 @@ function PhotoSlide({
   return (
     <div className="relative overflow-hidden rounded-xl bg-surface-sunken">
       {thumbUrl ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label="Открыть фото во весь экран"
-          className="block w-full cursor-zoom-in"
-        >
-          <img
-            src={thumbUrl}
-            alt=""
-            draggable={false}
-            onError={handleError}
-            className="block max-h-[60vh] w-full object-contain select-none"
-          />
-        </button>
+        <img
+          src={thumbUrl}
+          alt=""
+          draggable={false}
+          onError={handleError}
+          className="block max-h-[60vh] w-full object-contain select-none"
+        />
       ) : (
         <div className="aspect-[4/3] w-full animate-pulse bg-surface-sunken" />
       )}
+
+      {thumbUrl ? <ZoomButton onClick={onOpen} /> : null}
 
       {multiple ? (
         <>
@@ -217,6 +213,25 @@ function CarouselButton({ side, label, onClick }: CarouselButtonProps) {
             side === "left" ? "rotate-180" : ""
           }`}
         />
+      </span>
+    </button>
+  );
+}
+
+interface ZoomButtonProps {
+  onClick: () => void;
+}
+
+function ZoomButton({ onClick }: ZoomButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Открыть фото во весь экран"
+      className="group absolute right-1 bottom-1 z-10 grid size-11 cursor-pointer place-items-center"
+    >
+      <span className="grid size-9 place-items-center rounded-full bg-neutral-500/55 text-white shadow-sm backdrop-blur-sm transition group-hover:bg-neutral-600/70 group-active:scale-95">
+        <img src={zoomIcon} alt="" className="size-5 brightness-0 invert" />
       </span>
     </button>
   );

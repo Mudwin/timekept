@@ -4,6 +4,7 @@ import type { StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./maplibreWorker";
 import { FullScreenLoader } from "../../components/FullScreenLoader";
+import { Spinner } from "../../components/Spinner";
 import { MapProvider } from "./MapContext";
 import {
   INITIAL_ZOOM,
@@ -14,9 +15,10 @@ import {
 
 interface MapViewProps {
   children?: ReactNode;
+  compactLoader?: boolean;
 }
 
-function MapViewComponent({ children }: MapViewProps) {
+function MapViewComponent({ children, compactLoader = false }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +92,13 @@ function MapViewComponent({ children }: MapViewProps) {
 
       {!map && !error && (
         <div className="absolute inset-0 z-10">
-          <FullScreenLoader />
+          {compactLoader ? (
+            <div className="flex h-full w-full items-center justify-center bg-bg">
+              <Spinner label="Загрузка карты" />
+            </div>
+          ) : (
+            <FullScreenLoader />
+          )}
         </div>
       )}
 
