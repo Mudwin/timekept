@@ -5,7 +5,11 @@ import { SelectionProvider } from "../features/map/SelectionContext";
 import { Marker } from "../components/Marker";
 import { DataLayerDebug } from "../components/DataLayerDebug";
 import { LocationCard } from "../components/LocationCard";
+import { LocationCardMobile } from "../components/LocationCardMobile";
 import { useLocations } from "../hooks/useLocations";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+
+const MOBILE_QUERY = "(max-width: 767px)";
 
 interface MapLocationState {
   createdLocationId?: string;
@@ -15,6 +19,7 @@ export function MapPage() {
   const { locations } = useLocations();
   const routerLocation = useLocation();
   const navigate = useNavigate();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
 
   const createdLocationId =
     (routerLocation.state as MapLocationState | null)?.createdLocationId ??
@@ -71,13 +76,21 @@ export function MapPage() {
       </SelectionProvider>
 
       {hasCard ? (
-        <div className="absolute top-edge left-edge z-30">
-          <LocationCard
+        isMobile ? (
+          <LocationCardMobile
             key={selectedLocationId}
             locationId={selectedLocationId}
             onClose={closeCard}
           />
-        </div>
+        ) : (
+          <div className="absolute top-edge left-edge z-30">
+            <LocationCard
+              key={selectedLocationId}
+              locationId={selectedLocationId}
+              onClose={closeCard}
+            />
+          </div>
+        )
       ) : null}
 
       {notice ? (
@@ -102,7 +115,7 @@ export function MapPage() {
       <img
         src="/logo.png"
         alt="Мы"
-        className="pointer-events-none absolute top-edge left-edge z-20 h-22 w-auto select-none drop-shadow-[0px_2px_2px_rgba(0,0,0,0.5)]"
+        className="pointer-events-none absolute top-edge left-edge z-20 h-14 w-auto select-none drop-shadow-[0px_2px_2px_rgba(0,0,0,0.5)] md:h-22"
       />
     </main>
   );
