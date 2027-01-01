@@ -1,5 +1,5 @@
 import { supabase } from "../supabase";
-import type { LocationRow } from "../database.types";
+import type { LocationInsert, LocationRow } from "../database.types";
 
 export async function fetchLocations(): Promise<LocationRow[]> {
   const { data, error } = await supabase
@@ -9,4 +9,19 @@ export async function fetchLocations(): Promise<LocationRow[]> {
 
   if (error) throw error;
   return data ?? [];
+}
+
+export async function createLocation(
+  input: LocationInsert,
+): Promise<LocationRow> {
+  const { data, error } = await supabase
+    .from("locations")
+    .insert(input)
+    .select()
+    .single();
+
+  if (error) throw error;
+  if (!data) throw new Error("Не удалось создать локацию");
+
+  return data;
 }

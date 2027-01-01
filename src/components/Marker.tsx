@@ -7,7 +7,6 @@ interface MarkerProps {
   id: string;
   lng: number;
   lat: number;
-  name?: string | null;
   selected?: boolean;
   onSelect: (id: string) => void;
 }
@@ -16,13 +15,11 @@ export function Marker({
   id,
   lng,
   lat,
-  name = null,
   selected = false,
   onSelect,
 }: MarkerProps) {
   const map = useMap();
   const mapRef = useRef(map);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const onSelectRef = useRef(onSelect);
   const selectedRef = useRef(selected);
@@ -67,13 +64,11 @@ export function Marker({
       .setLngLat([lng, lat])
       .addTo(target);
 
-    buttonRef.current = element;
     imageRef.current = image;
 
     return () => {
       element.removeEventListener("click", handleClick);
       marker.remove();
-      buttonRef.current = null;
       imageRef.current = null;
     };
   }, [id, lng, lat]);
@@ -81,12 +76,6 @@ export function Marker({
   useEffect(() => {
     imageRef.current?.classList.toggle("scale-110", selected);
   }, [selected]);
-
-  useEffect(() => {
-    const element = buttonRef.current;
-    if (!element) return;
-    element.setAttribute("aria-label", name ? `Локация: ${name}` : "Локация");
-  }, [name]);
 
   return null;
 }

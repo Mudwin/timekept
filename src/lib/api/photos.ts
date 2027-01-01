@@ -1,5 +1,5 @@
 import { supabase } from "../supabase";
-import type { PhotoRow } from "../database.types";
+import type { PhotoInsert, PhotoRow } from "../database.types";
 
 export async function fetchPhotosByLocation(
   locationId: string,
@@ -10,6 +10,15 @@ export async function fetchPhotosByLocation(
     .eq("location_id", locationId)
     .order("taken_at", { ascending: true })
     .order("created_at", { ascending: true });
+
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createPhotos(input: PhotoInsert[]): Promise<PhotoRow[]> {
+  if (input.length === 0) return [];
+
+  const { data, error } = await supabase.from("photos").insert(input).select();
 
   if (error) throw error;
   return data ?? [];

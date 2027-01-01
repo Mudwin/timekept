@@ -48,6 +48,16 @@ async function fetchSignedUrlsBatch(
   return result;
 }
 
+export async function uploadPhoto(path: string, file: File): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+    contentType: file.type || "application/octet-stream",
+    cacheControl: "3600",
+    upsert: false,
+  });
+
+  if (error) throw error;
+}
+
 export async function getSignedUrls(
   paths: string[],
 ): Promise<Map<string, SignedUrlResult>> {
